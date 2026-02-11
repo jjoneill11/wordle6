@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Wordle 6</title>
+  <style>
+    :root{
+      --bg:#121213;
+      --panel:#1a1a1b;
+      --text:#d7dadc;
+      --muted:#818384;
+      --tile:#3a3a3c;
+      --tile-border:#565758;
+      --green:#538d4e;
+      --yellow:#b59f3b;
+      --gray:#3a3a3c;
+      --key:#818384;
+      --key-text:#fff;
+      --shadow:rgba(0,0,0,.35);
+      --radius:10px;
+      --gap:8px;
+      --tile-size:52px;
+      --tile-font:28px;
+    }
+    body{
+  	margin:0;
+  	background:var(--bg);
+  	color:var(--text);
+  	font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  	min-height:100vh;
+  	display:flex;
+  	flex-direction:column;
+    }
+
+    }
+    .app{
+      margin: 0 auto;
+      flex: 1;
+      width:min(560px, 100%);
+      padding:18px 14px 22px;
+      display:flex;
+	flex-direction:column;
+        gap:14px;
+    }
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding:10px 12px;
+      background:var(--panel);
+      border-radius:var(--radius);
+      box-shadow:0 8px 18px var(--shadow);
+    }
+    header h1{
+      margin:0;
+      font-size:18px;
+      letter-spacing:.6px;
+      text-transform:uppercase;
+    }
+    .controls{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+    button, .toggle{
+      border:none;
+      border-radius:999px;
+      padding:8px 12px;
+      background:#2a2a2c;
+      color:var(--text);
+      cursor:pointer;
+      font-weight:600;
+      font-size:12px;
+    }
+    button:hover{filter:brightness(1.08)}
+    button:active{transform:translateY(1px)}
+    .toggle{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      user-select:none;
+    }
+    .toggle input{accent-color:var(--green)}
+    .status{
+      padding:10px 12px;
+      background:var(--panel);
+      border-radius:var(--radius);
+      box-shadow:0 8px 18px var(--shadow);
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      align-items:center;
+      color:var(--muted);
+      font-size:13px;
+      min-height:42px;
+    }
+    .status strong{color:var(--text)}
+    .board{
+      display:grid;
+      grid-template-rows: repeat(6, var(--tile-size));
+      gap:var(--gap);
+      justify-content:center;
+      padding:14px 0 6px;
+    }
+    .row{
+      display:grid;
+      grid-template-columns: repeat(6, var(--tile-size));
+      gap:var(--gap);
+    }
+    .tile{
+      width:var(--tile-size);
+      height:var(--tile-size);
+      border:2px solid var(--tile-border);
+      border-radius:12px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:transparent;
+      font-size:var(--tile-font);
+      font-weight:800;
+      text-transform:uppercase;
+      letter-spacing:1px;
+      transition: transform .08s ease, background .15s ease, border-color .15s ease;
+    }
+    .tile.filled{ border-color:#7a7a7c; }
+    .tile.pop{ transform:scale(1.05); }
+    .tile.reveal{ border-color:transparent; color:#fff; }
+    .tile.gray{ background:var(--gray); }
+    .tile.yellow{ background:var(--yellow); }
+    .tile.green{ background:var(--green); }
+
+    .keyboard{
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      padding:10px 0 0;
+      user-select:none;
+    }
+    .keyrow{ display:flex; gap:6px; justify-content:center; }
+    .key{
+      background:var(--key);
+      color:var(--key-text);
+      border:none;
+      border-radius:10px;
+      padding:12px 10px;
+      min-width:34px;
+      text-transform:uppercase;
+      font-weight:800;
+      cursor:pointer;
+    }
+    .key.wide{ min-width:58px; }
+    .key:active{ transform:translateY(1px); }
+    .key.gray{ background:#3a3a3c; }
+    .key.yellow{ background:var(--yellow); }
+    .key.green{ background:var(--green); }
+
+    .modal{
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,.55);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:18px;
+    }
+    .modal.show{ display:flex; }
+    .card{
+      width:min(680px,100%);
+      background:var(--panel);
+      border-radius:16px;
+      padding:16px;
+      box-shadow:0 12px 28px var(--shadow);
+      color:var(--text);
+    }
+    .card h2{ margin:0 0 8px; font-size:16px; }
+    .card p{ margin:8px 0; color:var(--muted); font-size:13px; line-height:1.35; }
+    .split{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:10px;
+    }
+    @media (min-width: 900px){ .split{ grid-template-columns: 1fr 1fr; } }
+    textarea{
+      width:100%;
+      min-height:160px;
+      border-radius:12px;
+      border:1px solid #2e2e30;
+      background:#101011;
+      color:var(--text);
+      padding:10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size:12px;
+      resize:vertical;
+      outline:none;
+    }
+    .rowbtns{
+      display:flex;
+      gap:8px;
+      justify-content:flex-end;
+      margin-top:10px;
+      flex-wrap:wrap;
+    }
+    .hint{ font-size:12px; color:var(--muted); }
+    .footer{
+  	text-align:center;
+  	color: var(--muted);
+ 	font-size: 12px;
+ 	padding: 14px 0 18px;
+     }
+
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Wordle 6</h1>
+    <div class="controls">
+      <label class="toggle" title="Daily word based on your local date">
+        <input id="dailyToggle" type="checkbox" checked />
+        Daily
+      </label>
+      <button id="newBtn" title="Start a new game">New</button>
+      <button id="helpBtn" title="How to play">Help</button>
+    </div>
+  </header>
+
+  <div class="status" role="status" aria-live="polite">
+    <div id="msg">Guess the <strong>6-letter</strong> word.</div>
+    <div class="hint"><span id="progress">0/6</span></div>
+  </div>
+
+  <div class="board" id="board" aria-label="Wordle board"></div>
+
+  <div class="keyboard" id="keyboard" aria-label="Keyboard">
+    <div class="keyrow" id="krow1"></div>
+    <div class="keyrow" id="krow2"></div>
+    <div class="keyrow" id="krow3"></div>
+  </div>
+</div>
+
+<!-- Word lists modal -->
+<div class="modal" id="wordsModal" aria-hidden="true">
+  <div class="card">
+    <h2>Word lists</h2>
+    <p>
+      Two lists (Wordle-style):<br>
+      <strong>Valid guesses</strong> = big list (we’ll target ~8000).<br>
+      <strong>Possible answers</strong> = smaller list (we’ll target ~2000).<br>
+      One word per line, only 6-letter A–Z words are used.
+    </p>
+
+    <div class="split">
+      <div>
+        <p><strong>Valid guesses</strong></p>
+        <textarea id="validArea" spellcheck="false"></textarea>
+      </div>
+      <div>
+        <p><strong>Possible answers</strong></p>
+        <textarea id="answersArea" spellcheck="false"></textarea>
+      </div>
+    </div>
+
+    <div class="rowbtns">
+      <button id="resetWordsBtn">Reset default</button>
+      <button id="saveWordsBtn">Save</button>
+      <button id="closeWordsBtn">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Help modal -->
+<div class="modal" id="helpModal" aria-hidden="true">
+  <div class="card">
+    <h2>How to play</h2>
+    <p>You have 6 tries to guess a 6-letter word.</p>
+    <p>
+      <strong>Green</strong> = right letter, right spot. <br/>
+      <strong>Yellow</strong> = right letter, wrong spot. <br/>
+      <strong>Gray</strong> = not in the word.
+    </p>
+    <p class="hint">Duplicates are handled like Wordle (greens first, then yellows based on remaining letter counts).</p>
+    <div class="rowbtns">
+      <button id="closeHelpBtn">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(async () => {
+  const WORD_LEN = 6;
+  const MAX_GUESSES = 6;
+
+  const STORAGE_KEY = "wordle6_state_v2";
+  const VALID_KEY   = "wordle6_valid_v2";
+  const ANSWERS_KEY = "wordle6_answers_v2";
+
+  const TARGET_VALID = 8000;
+  const TARGET_ANSWERS = 2000;
+
+  // Small fallback defaults (you'll probably replace via import)
+  const DEFAULT_VALID = [
+    "absent","across","acting","active","admire","advice","afford","almost","always","amount",
+    "animal","answer","anyone","appeal","arrive","artist","aspect","assist","attack","august",
+    "backup","barely","beauty","become","before","better","beyond","border","borrow","bounce",
+    "bright","broken","budget","camera","candle","cannot","carbon","casual","caught","chance",
+    "change","charge","choice","choose","chorus","circle","client","closed","coffee","column",
+    "coming","common","cookie","corner","costly","county","create","credit","crisis","custom"
+  ];
+  const DEFAULT_ANSWERS = [
+    "answer","change","bright","budget","camera","coffee","corner","create","crisis","custom"
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const normalizeWord = (w) => (w || "").trim().toLowerCase().replace(/[^a-z]/g,"");
+
+  function message(text, strong=false){
+    $("msg").innerHTML = strong ? `<strong>${text}</strong>` : text;
+  }
+  function setProgress(n){ $("progress").textContent = `${n}/${MAX_GUESSES}`; }
+
+  function mulberry32(seed){
+    let t = seed >>> 0;
+    return function(){
+      t += 0x6D2B79F5;
+      let x = t;
+      x = Math.imul(x ^ (x >>> 15), x | 1);
+      x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+      return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    }
+  }
+  function dateSeedLocal(){
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = d.getMonth()+1;
+    const day = d.getDate();
+    return (y * 10000) + (m * 100) + day;
+  }
+
+  // Wordle-style scoring with duplicates
+  function scoreGuess(guess, answer){
+    const res = Array(WORD_LEN).fill("gray");
+    const counts = {};
+    for(let i=0;i<WORD_LEN;i++){
+      const a = answer[i];
+      counts[a] = (counts[a] || 0) + 1;
+    }
+    for(let i=0;i<WORD_LEN;i++){
+      if(guess[i] === answer[i]){
+        res[i] = "green";
+        counts[guess[i]] -= 1;
+      }
+    }
+    for(let i=0;i<WORD_LEN;i++){
+      if(res[i] !== "gray") continue;
+      const ch = guess[i];
+      if(counts[ch] > 0){
+        res[i] = "yellow";
+        counts[ch] -= 1;
+      }
+    }
+    return res;
+  }
+
+  // ---- Lists ----
+  function loadList(key, fallback){
+    const raw = localStorage.getItem(key);
+    if(!raw) return fallback.slice();
+    try{
+      const arr = JSON.parse(raw);
+      const cleaned = Array.from(new Set(arr.map(normalizeWord))).filter(w => w.length === WORD_LEN);
+      return cleaned.length ? cleaned : fallback.slice();
+    }catch{
+      return fallback.slice();
+    }
+  }
+  function saveList(key, arr){
+    localStorage.setItem(key, JSON.stringify(arr));
+  }
+
+  const loaded = await loadWordsFromFilesOrStorage();
+  window.loaded = loaded;
+  let validWords = loaded.valid;
+  let answerWords = loaded.answers;
+
+  function rebuildSets(){
+    validSet = new Set(validWords);
+    answerSet = new Set(answerWords);
+    // Ensure every answer is also a valid guess
+    for(const w of answerWords) validSet.add(w);
+  }
+
+  let validSet, answerSet;
+  rebuildSets();
+
+async function loadTxtWords(path) {
+  const res = await fetch(path, { cache: "no-store" });
+  if (!res.ok) throw new Error(`Failed to load ${path}`);
+  const text = await res.text();
+  return Array.from(
+    new Set(
+      text
+        .split(/\r?\n/)
+        .map(normalizeWord)
+        .filter(w => w.length === WORD_LEN)
+    )
+  );
+}
+
+async function loadWordsFromFilesOrStorage() {
+  // 1) Try the hosted files first (best for websites)
+  try {
+    const fileValid = await loadTxtWords("./valid6.txt");
+    const fileAnswers = await loadTxtWords("./answers6.txt");
+
+    // Ensure answers are subset of valid
+    const vSet = new Set(fileValid);
+    const answersFiltered = fileAnswers.filter(w => vSet.has(w));
+
+    if (fileValid.length >= 200 && answersFiltered.length >= 50) {
+      return { valid: fileValid, answers: answersFiltered, source: "files" };
+    }
+  } catch (e) {
+    // ignore and fall back below
+  }
+
+  // 2) Fall back to localStorage (what you already had)
+  const storedValid = loadList(VALID_KEY, DEFAULT_VALID);
+  const storedAnswers = loadList(ANSWERS_KEY, DEFAULT_ANSWERS);
+
+  // ensure answers subset of valid
+  const sSet = new Set(storedValid);
+  const answersFiltered = storedAnswers.filter(w => sSet.has(w));
+
+  return { valid: storedValid, answers: answersFiltered, source: "localStorage" };
+}
+
+  // ---- Game state ----
+  function freshState(dailyMode){
+    const seed = dailyMode ? dateSeedLocal() : Math.floor(Math.random() * 1e9);
+    const rand = mulberry32(seed);
+    const answer = answerWords[Math.floor(rand() * answerWords.length)];
+    return {
+      v: 2,
+      dailyMode,
+      seed,
+      answer,
+      row: 0,
+      col: 0,
+      grid: Array.from({length: MAX_GUESSES}, () => Array(WORD_LEN).fill("")),
+      scores: Array.from({length: MAX_GUESSES}, () => Array(WORD_LEN).fill("")),
+      done: false,
+      won: false,
+      keyStates: {}
+    };
+  }
+
+  function loadState(){
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return null;
+    try{
+      const s = JSON.parse(raw);
+      if(!s || s.v !== 2) return null;
+      if(s.dailyMode && s.seed !== dateSeedLocal()) return null;
+      if(typeof s.answer !== "string" || s.answer.length !== WORD_LEN) return null;
+      // If answer is no longer in answer list, reset
+      if(!answerSet.has(s.answer)) return null;
+      return s;
+    }catch{
+      return null;
+    }
+  }
+  function persist(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+  let state = loadState() || freshState(true);
+
+  // ---- UI Board ----
+  const board = $("board");
+  function buildBoard(){
+    board.innerHTML = "";
+    for(let r=0;r<MAX_GUESSES;r++){
+      const row = document.createElement("div");
+      row.className = "row";
+      for(let c=0;c<WORD_LEN;c++){
+        const tile = document.createElement("div");
+        tile.className = "tile";
+        tile.dataset.r = r;
+        tile.dataset.c = c;
+        row.appendChild(tile);
+      }
+      board.appendChild(row);
+    }
+  }
+  function tileEl(r,c){ return board.querySelector(`.tile[data-r="${r}"][data-c="${c}"]`); }
+
+  // ---- Keyboard ----
+  const K1 = "qwertyuiop".split("");
+  const K2 = "asdfghjkl".split("");
+  const K3 = ["enter","z","x","c","v","b","n","m","back"];
+  const keyButtons = new Map();
+
+  function buildKeyboard(){
+    const r1 = $("krow1"), r2 = $("krow2"), r3 = $("krow3");
+    r1.innerHTML = ""; r2.innerHTML = ""; r3.innerHTML = "";
+    const mk = (label) => {
+      const b = document.createElement("button");
+      b.className = "key";
+      b.textContent = label === "back" ? "⌫" : label;
+      b.dataset.key = label;
+      if(label === "enter" || label === "back") b.classList.add("wide");
+      b.addEventListener("click", () => onKey(label));
+      keyButtons.set(label, b);
+      return b;
+    };
+    K1.forEach(k => r1.appendChild(mk(k)));
+    K2.forEach(k => r2.appendChild(mk(k)));
+    K3.forEach(k => r3.appendChild(mk(k)));
+  }
+
+  const rank = { gray: 1, yellow: 2, green: 3 };
+  function upgradeKey(letter, color){
+    const cur = state.keyStates[letter] || "";
+    if(!cur || rank[color] > rank[cur]) state.keyStates[letter] = color;
+  }
+  function renderKeyboard(){
+    for(const [label, btn] of keyButtons.entries()){
+      if(label === "enter" || label === "back") {
+        btn.classList.remove("gray","yellow","green");
+        continue;
+      }
+      btn.classList.remove("gray","yellow","green");
+      const s = state.keyStates[label] || "";
+      if(s) btn.classList.add(s);
+    }
+  }
+
+  function render(){
+    for(let r=0;r<MAX_GUESSES;r++){
+      for(let c=0;c<WORD_LEN;c++){
+        const t = tileEl(r,c);
+        const ch = state.grid[r][c] || "";
+        const sc = state.scores[r][c] || "";
+        t.textContent = ch;
+        t.className = "tile" + (ch ? " filled" : "");
+        if(sc){
+          t.classList.add("reveal", sc);
+        }
+      }
+    }
+    setProgress(state.row);
+    $("dailyToggle").checked = !!state.dailyMode;
+    renderKeyboard();
+  }
+
+  function shakeRow(r){
+    for(let c=0;c<WORD_LEN;c++){
+      tileEl(r,c).animate(
+        [
+          { transform:"translateX(0px)" },
+          { transform:"translateX(-6px)" },
+          { transform:"translateX(6px)" },
+          { transform:"translateX(-4px)" },
+          { transform:"translateX(4px)" },
+          { transform:"translateX(0px)" }
+        ],
+        { duration: 220 }
+      );
+    }
+  }
+  function popTile(r,c){
+    const t = tileEl(r,c);
+    t.classList.add("pop");
+    setTimeout(()=>t.classList.remove("pop"), 90);
+  }
+
+  function revealRow(r, colors){
+    for(let c=0;c<WORD_LEN;c++){
+      const t = tileEl(r,c);
+      setTimeout(()=>{
+        state.scores[r][c] = colors[c];
+        t.classList.add("reveal", colors[c]);
+        const letter = state.grid[r][c];
+        if(letter) upgradeKey(letter, colors[c]);
+        renderKeyboard();
+        persist();
+      }, c * 120);
+    }
+  }
+
+  function currentGuess(){ return state.grid[state.row].join(""); }
+
+  function submitGuess(){
+    if(state.done) return;
+    if(state.col < WORD_LEN){
+      message("Not enough letters.");
+      shakeRow(state.row);
+      return;
+    }
+    const guess = currentGuess();
+    if(!validSet.has(guess)){
+      message("Not in word list.");
+      shakeRow(state.row);
+      return;
+    }
+    const colors = scoreGuess(guess, state.answer);
+    revealRow(state.row, colors);
+
+    const won = guess === state.answer;
+    state.row += 1;
+    state.col = 0;
+
+    if(won){
+      state.done = true;
+      state.won = true;
+      persist();
+      setTimeout(()=>message(`You got it: ${state.answer.toUpperCase()}`, true), 900);
+      setProgress(Math.min(state.row, MAX_GUESSES));
+      return;
+    }
+    if(state.row >= MAX_GUESSES){
+      state.done = true;
+      state.won = false;
+      persist();
+      setTimeout(()=>message(`Answer: ${state.answer.toUpperCase()}`, true), 900);
+      setProgress(MAX_GUESSES);
+      return;
+    }
+    persist();
+    setProgress(state.row);
+    message("Keep going.");
+  }
+
+  function onKey(k){
+    if(state.done){
+      if(k === "enter") newGame(state.dailyMode);
+      return;
+    }
+    if(k === "enter") return submitGuess();
+    if(k === "back"){
+      if(state.col > 0){
+        state.col -= 1;
+        state.grid[state.row][state.col] = "";
+        persist();
+        render();
+      }
+      return;
+    }
+    if(/^[a-z]$/.test(k)){
+      if(state.col < WORD_LEN){
+        state.grid[state.row][state.col] = k;
+        popTile(state.row, state.col);
+        state.col += 1;
+        persist();
+        render();
+      }
+    }
+  }
+
+  function handlePhysicalKey(e){
+    if(e.ctrlKey || e.metaKey || e.altKey) return;
+    const key = e.key.toLowerCase();
+    if(key === "enter"){ e.preventDefault(); onKey("enter"); return; }
+    if(key === "backspace"){ e.preventDefault(); onKey("back"); return; }
+    if(/^[a-z]$/.test(key)){ onKey(key); }
+  }
+
+  function newGame(dailyMode){
+    if(answerWords.length < 10){
+      message("Answer list too small. Open Word lists and import/save.", true);
+      return;
+    }
+    state = freshState(dailyMode);
+    persist();
+    render();
+    message("Guess the 6-letter word.");
+  }
+
+  // ---- Modals ----
+  function showModal(el){ el.classList.add("show"); el.setAttribute("aria-hidden","false"); }
+  function hideModal(el){ el.classList.remove("show"); el.setAttribute("aria-hidden","true"); }
+
+  function syncWordListUI(){
+    $("validArea").value = validWords.join("\n");
+    $("answersArea").value = answerWords.join("\n");
+  }
+
+  function applyListsFromText(validText, answersText){
+    const v = Array.from(new Set(validText.split(/\r?\n/).map(normalizeWord))).filter(w => w.length === WORD_LEN);
+    const a = Array.from(new Set(answersText.split(/\r?\n/).map(normalizeWord))).filter(w => w.length === WORD_LEN);
+
+    if(v.length < 200) { message("Valid guesses list too small.", true); return false; }
+    if(a.length < 50)  { message("Possible answers list too small.", true); return false; }
+
+    // Make sure answers are subset of valid guesses
+    const vSet = new Set(v);
+    const aFiltered = a.filter(w => vSet.has(w));
+
+    if(aFiltered.length < 50){ message("Answers must be in valid guesses (too few overlap).", true); return false; }
+
+    validWords = v;
+    answerWords = aFiltered;
+    saveList(VALID_KEY, validWords);
+    saveList(ANSWERS_KEY, answerWords);
+    rebuildSets();
+
+    // start new game with updated lists
+    newGame($("dailyToggle").checked);
+    return true;
+  }
+
+  function shuffleInPlace(arr, rand){
+    for(let i=arr.length-1;i>0;i--){
+      const j = Math.floor(rand() * (i+1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+  }
+
+  // ---- Init ----
+  buildBoard();
+  buildKeyboard();
+  render();
+  message("Guess the 6-letter word.");
+  document.addEventListener("keydown", handlePhysicalKey);
+
+  $("newBtn").addEventListener("click", () => newGame($("dailyToggle").checked));
+  $("dailyToggle").addEventListener("change", (e) => newGame(e.target.checked));
+
+  const wordsModal = $("wordsModal");
+  $("closeWordsBtn").addEventListener("click", () => hideModal(wordsModal));
+  wordsModal.addEventListener("click", (e) => { if(e.target === wordsModal) hideModal(wordsModal); });
+
+  $("resetWordsBtn").addEventListener("click", () => {
+    validWords = DEFAULT_VALID.slice();
+    answerWords = DEFAULT_ANSWERS.slice();
+    saveList(VALID_KEY, validWords);
+    saveList(ANSWERS_KEY, answerWords);
+    rebuildSets();
+    syncWordListUI();
+    newGame($("dailyToggle").checked);
+    message("Reset to defaults.", true);
+  });
+
+  $("saveWordsBtn").addEventListener("click", () => {
+    const ok = applyListsFromText($("validArea").value, $("answersArea").value);
+    if(ok) hideModal(wordsModal);
+  });
+
+  
+  const helpModal = $("helpModal");
+  $("helpBtn").addEventListener("click", () => showModal(helpModal));
+  $("closeHelpBtn").addEventListener("click", () => hideModal(helpModal));
+  helpModal.addEventListener("click", (e) => { if(e.target === helpModal) hideModal(helpModal); });
+
+})();
+</script>
+
+<footer class="footer">
+  Word list: ENABLE (public domain) • Built by Jake (mostly Chat-GPT)
+</footer>
+
+</body>
+</html>
